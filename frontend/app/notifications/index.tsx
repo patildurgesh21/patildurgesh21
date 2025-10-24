@@ -89,24 +89,31 @@ export default function NotificationsScreen() {
   };
 
   const toggleDailyReminder = async (value: boolean) => {
-    setDailyReminder(value);
-    await AsyncStorage.setItem('dailyReminder', value.toString());
-    
-    if (value && notificationsEnabled) {
-      // Schedule daily reminder at 9 AM
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: '📚 Daily Study Reminder',
-          body: 'Check your revision schedule for today!',
-          sound: true,
-        },
-        trigger: {
-          hour: 9,
-          minute: 0,
-          repeats: true,
-        },
-      });
-      Alert.alert('Success', 'Daily reminder set for 9:00 AM');
+    try {
+      setDailyReminder(value);
+      await AsyncStorage.setItem('dailyReminder', value.toString());
+      
+      if (value && notificationsEnabled) {
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: '📚 Daily Study Reminder',
+            body: 'Check your revision schedule for today!',
+            sound: true,
+          },
+          trigger: {
+            hour: 9,
+            minute: 0,
+            repeats: true,
+          },
+        });
+        Alert.alert('Success', 'Daily reminder set for 9:00 AM every day');
+      } else if (!value) {
+        await Notifications.cancelAllScheduledNotificationsAsync();
+        Alert.alert('Disabled', 'Daily reminder has been turned off');
+      }
+    } catch (error) {
+      console.error('Error toggling daily reminder:', error);
+      Alert.alert('Error', 'Failed to set daily reminder');
     }
   };
 
