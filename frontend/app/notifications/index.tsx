@@ -138,18 +138,23 @@ export default function NotificationsScreen() {
       return;
     }
 
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: '🎯 Test Notification',
-        body: 'Notifications are working! You\'ll receive reminders for due revisions.',
-        sound: true,
-      },
-      trigger: {
-        seconds: 2,
-      },
-    });
-    
-    Alert.alert('Test Scheduled', 'You\'ll receive a test notification in 2 seconds');
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: '🎯 Test Notification',
+          body: 'Notifications are working! You will receive reminders for due revisions.',
+          sound: true,
+        },
+        trigger: {
+          seconds: 2,
+        },
+      });
+      
+      Alert.alert('Test Scheduled', 'You will receive a test notification in 2 seconds');
+    } catch (error) {
+      console.error('Error sending test notification:', error);
+      Alert.alert('Error', 'Failed to send test notification');
+    }
   };
 
   return (
