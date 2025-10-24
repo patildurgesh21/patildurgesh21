@@ -63,6 +63,7 @@ class TopicCreate(BaseModel):
     notes: Optional[str] = ""
     parentTopicId: Optional[str] = None
     level: int = 0  # 0=topic, 1=subtopic, 2=sub-subtopic
+    attachments: Optional[List[dict]] = []  # Store files as base64
 
 class TopicResponse(BaseModel):
     id: str
