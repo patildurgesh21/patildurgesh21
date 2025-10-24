@@ -306,7 +306,8 @@ async def get_topics(subject_id: Optional[str] = None, user_id: str = Depends(ge
             "memoryRetentionScore": topic["memoryRetentionScore"],
             "parentTopicId": topic.get("parentTopicId"),
             "level": topic.get("level", 0),
-            "subjectName": subject["name"] if subject else "Unknown"
+            "subjectName": subject["name"] if subject else "Unknown",
+            "attachments": topic.get("attachments", [])
         })
     
     return result
