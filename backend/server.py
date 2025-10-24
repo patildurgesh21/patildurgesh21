@@ -396,7 +396,8 @@ async def get_topics(subject_id: Optional[str] = None, user_id: str = Depends(ge
             "parentTopicId": topic.get("parentTopicId"),
             "level": topic.get("level", 0),
             "subjectName": subject["name"] if subject else "Unknown",
-            "attachments": topic.get("attachments", [])
+            "attachments": topic.get("attachments", []),
+            "revisionPattern": topic.get("revisionPattern", [1, 3, 7, 15, 30, 60])
         })
     
     return result
