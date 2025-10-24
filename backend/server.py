@@ -236,6 +236,45 @@ async def get_me(user_id: str = Depends(get_current_user)):
     }
 
 
+# ==================== SETTINGS ENDPOINTS ====================
+
+@api_router.get("/settings")
+async def get_settings(user_id: str = Depends(get_current_user)):
+    user = await db.users.find_one({"_id": ObjectId(user_id)})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {
+        "customIntervals": user.get("customIntervals", [1, 3, 7, 15, 30, 60]),
+        "useCustomIntervals": user.get("useCustomIntervals", False)
+    }
+
+@api_router.put("/settings")
+async def update_settings(settings: UserSettings, user_id: str = Depends(get_current_user)):
+    # Validate custom intervals
+    if settings.customIntervals:
+        if len(settings.customIntervals) < 2:
+            raise HTTPException(status_code=400, detail="Must provide at least 2 intervals")
+        if any(interval <= 0 for interval in settings.customIntervals):
+            raise HTTPException(status_code=400, detail="All intervals must be positive")
+        # Sort intervals in ascending order
+        settings.customIntervals.sort()
+    
+    await db.users.update_one(
+        {"_id": ObjectId(user_id)},
+        {"$set": {
+            "customIntervals": settings.customIntervals,
+            "useCustomIntervals": settings.useCustomIntervals
+        }}
+    )
+    
+    return {
+        "message": "Settings updated successfully",
+        "customIntervals": settings.customIntervals,
+        "useCustomIntervals": settings.useCustomIntervals
+    }
+
+
 # ==================== SUBJECT ENDPOINTS ====================
 
 @api_router.post("/subjects", response_model=SubjectResponse)
