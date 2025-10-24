@@ -118,8 +118,18 @@ export default function NotificationsScreen() {
   };
 
   const toggleRevisionAlerts = async (value: boolean) => {
-    setRevisionAlerts(value);
-    await AsyncStorage.setItem('revisionAlerts', value.toString());
+    try {
+      setRevisionAlerts(value);
+      await AsyncStorage.setItem('revisionAlerts', value.toString());
+      Alert.alert(
+        value ? 'Enabled' : 'Disabled',
+        value
+          ? 'You will receive alerts when topics are due for revision'
+          : 'Revision alerts have been turned off'
+      );
+    } catch (error) {
+      console.error('Error toggling revision alerts:', error);
+    }
   };
 
   const testNotification = async () => {
