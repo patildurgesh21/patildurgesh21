@@ -82,8 +82,8 @@ export default function NotificationsScreen() {
     } else {
       setNotificationsEnabled(value);
       if (!value) {
-        // Cancel all scheduled notifications
         await Notifications.cancelAllScheduledNotificationsAsync();
+        Alert.alert('Notifications Disabled', 'All scheduled notifications have been cancelled');
       }
     }
   };
