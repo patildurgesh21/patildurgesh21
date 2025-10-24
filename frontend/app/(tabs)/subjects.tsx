@@ -104,7 +104,10 @@ export default function SubjectsScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
-            <View style={styles.subjectCard}>
+            <TouchableOpacity 
+              style={styles.subjectCard}
+              onPress={() => router.push(`/subject-details/${item.id}?name=${encodeURIComponent(item.name)}`)}
+            >
               <View style={styles.subjectContent}>
                 <Ionicons name="book" size={32} color="#2E8BC0" />
                 <View style={styles.subjectInfo}>
@@ -112,10 +115,13 @@ export default function SubjectsScreen() {
                   <Text style={styles.subjectMeta}>{item.topicCount} topics</Text>
                 </View>
               </View>
-              <TouchableOpacity onPress={() => handleDeleteSubject(item.id)}>
+              <TouchableOpacity onPress={(e) => {
+                e.stopPropagation();
+                handleDeleteSubject(item.id);
+              }}>
                 <Ionicons name="trash-outline" size={24} color="#FF6B6B" />
               </TouchableOpacity>
-            </View>
+            </TouchableOpacity>
           )}
         />
       )}
