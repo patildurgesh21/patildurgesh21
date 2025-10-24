@@ -385,7 +385,8 @@ async def get_dashboard(user_id: str = Depends(get_current_user)):
             "memoryRetentionScore": topic["memoryRetentionScore"],
             "parentTopicId": topic.get("parentTopicId"),
             "level": topic.get("level", 0),
-            "subjectName": subject["name"] if subject else "Unknown"
+            "subjectName": subject["name"] if subject else "Unknown",
+            "attachments": topic.get("attachments", [])
         })
     
     return {
