@@ -33,6 +33,7 @@ export default function AddTopicScreen() {
   const [confidence, setConfidence] = useState(3);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
+  const [attachments, setAttachments] = useState<any[]>([]);
 
   useEffect(() => {
     loadSubjects();
