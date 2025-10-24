@@ -113,7 +113,10 @@ export default function RevisionsScreen() {
           renderItem={({ item }) => {
             const isDue = new Date(item.nextRevisionDate) <= new Date();
             return (
-              <View style={[styles.topicCard, isDue && styles.topicCardDue]}>
+              <TouchableOpacity 
+                style={[styles.topicCard, isDue && styles.topicCardDue]}
+                onPress={() => router.push(`/topic-details/${item.id}`)}
+              >
                 <View style={styles.topicHeader}>
                   <View style={styles.topicInfo}>
                     <Text style={styles.topicName}>{item.name}</Text>
@@ -138,11 +141,17 @@ export default function RevisionsScreen() {
                 </View>
 
                 {isDue && (
-                  <TouchableOpacity style={styles.reviseButton} onPress={() => handleRevise(item)}>
+                  <TouchableOpacity 
+                    style={styles.reviseButton} 
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      handleRevise(item);
+                    }}
+                  >
                     <Text style={styles.reviseButtonText}>Revise Now</Text>
                   </TouchableOpacity>
                 )}
-              </View>
+              </TouchableOpacity>
             );
           }}
         />
