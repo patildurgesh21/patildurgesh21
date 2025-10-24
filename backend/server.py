@@ -387,10 +387,13 @@ async def get_topics(subject_id: Optional[str] = None, user_id: str = Depends(ge
         
         # Add default revision pattern if not present
         revision_pattern = topic.get("revisionPattern")
+        logger.info(f"Topic {topic.get('name')}: has revisionPattern in DB: {revision_pattern is not None}")
+        
         if not revision_pattern:
             # Get user's intervals or default
             user_intervals = await get_user_intervals(user_id)
             revision_pattern = user_intervals
+            logger.info(f"Using default/user intervals: {revision_pattern}")
         
         result.append({
             "id": str(topic["_id"]),
