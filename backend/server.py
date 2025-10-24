@@ -264,6 +264,7 @@ async def create_topic(topic: TopicCreate, user_id: str = Depends(get_current_us
         "memoryRetentionScore": retention,
         "parentTopicId": topic.parentTopicId,
         "level": topic.level,
+        "attachments": topic.attachments or [],
         "createdAt": datetime.utcnow().isoformat()
     }
     
