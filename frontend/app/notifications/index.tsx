@@ -35,9 +35,13 @@ export default function NotificationsScreen() {
   }, []);
 
   const checkNotificationPermission = async () => {
-    const { status } = await Notifications.getPermissionsAsync();
-    setPermissionStatus(status);
-    setNotificationsEnabled(status === 'granted');
+    try {
+      const { status } = await Notifications.getPermissionsAsync();
+      setPermissionStatus(status);
+      setNotificationsEnabled(status === 'granted');
+    } catch (error) {
+      console.error('Error checking permissions:', error);
+    }
   };
 
   const loadSettings = async () => {
