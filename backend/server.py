@@ -77,6 +77,7 @@ class TopicResponse(BaseModel):
     parentTopicId: Optional[str] = None
     level: int
     subjectName: Optional[str] = None
+    attachments: Optional[List[dict]] = []
 
 class DashboardStats(BaseModel):
     totalSubjects: int
