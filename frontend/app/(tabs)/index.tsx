@@ -68,29 +68,41 @@ export default function DashboardScreen() {
       </View>
 
       <View style={styles.statsGrid}>
-        <View style={[styles.statCard, { backgroundColor: '#2E8BC0' }]}>
+        <TouchableOpacity 
+          style={[styles.statCard, { backgroundColor: '#2E8BC0' }]}
+          onPress={() => router.push('/(tabs)/subjects')}
+        >
           <Ionicons name="book" size={32} color="#fff" />
           <Text style={styles.statNumber}>{data?.totalSubjects || 0}</Text>
           <Text style={styles.statLabel}>Subjects</Text>
-        </View>
+        </TouchableOpacity>
 
-        <View style={[styles.statCard, { backgroundColor: '#145DA0' }]}>
+        <TouchableOpacity 
+          style={[styles.statCard, { backgroundColor: '#145DA0' }]}
+          onPress={() => router.push('/all-topics')}
+        >
           <Ionicons name="list" size={32} color="#fff" />
           <Text style={styles.statNumber}>{data?.totalTopics || 0}</Text>
           <Text style={styles.statLabel}>Topics</Text>
-        </View>
+        </TouchableOpacity>
 
-        <View style={[styles.statCard, { backgroundColor: '#FF6B6B' }]}>
+        <TouchableOpacity 
+          style={[styles.statCard, { backgroundColor: '#FF6B6B' }]}
+          onPress={() => router.push('/(tabs)/revisions')}
+        >
           <Ionicons name="alarm" size={32} color="#fff" />
           <Text style={styles.statNumber}>{data?.pendingRevisionsToday || 0}</Text>
           <Text style={styles.statLabel}>Due Today</Text>
-        </View>
+        </TouchableOpacity>
 
-        <View style={[styles.statCard, { backgroundColor: '#51CF66' }]}>
+        <TouchableOpacity 
+          style={[styles.statCard, { backgroundColor: '#51CF66' }]}
+          onPress={() => router.push('/(tabs)/analytics')}
+        >
           <Ionicons name="trending-up" size={32} color="#fff" />
           <Text style={styles.statNumber}>{data?.averageRetention?.toFixed(0) || 0}%</Text>
           <Text style={styles.statLabel}>Avg Retention</Text>
-        </View>
+        </TouchableOpacity>
       </View>
 
       {data?.recentTopics && data.recentTopics.length > 0 && (
