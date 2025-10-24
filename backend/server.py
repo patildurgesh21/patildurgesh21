@@ -46,6 +46,10 @@ class Token(BaseModel):
     token_type: str
     user: dict
 
+class UserSettings(BaseModel):
+    customIntervals: Optional[List[int]] = None  # Custom revision intervals in days
+    useCustomIntervals: bool = False
+
 class SubjectCreate(BaseModel):
     name: str
 
