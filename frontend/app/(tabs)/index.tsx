@@ -109,7 +109,11 @@ export default function DashboardScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Recent Topics</Text>
           {data.recentTopics.map((topic) => (
-            <View key={topic.id} style={styles.topicCard}>
+            <TouchableOpacity 
+              key={topic.id} 
+              style={styles.topicCard}
+              onPress={() => router.push(`/topic-details/${topic.id}`)}
+            >
               <View style={styles.topicHeader}>
                 <Text style={styles.topicName}>{topic.name}</Text>
                 <View style={styles.retentionBadge}>
@@ -120,7 +124,7 @@ export default function DashboardScreen() {
               <Text style={styles.topicDate}>
                 Next Revision: {format(new Date(topic.nextRevisionDate), 'MMM dd, yyyy')}
               </Text>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
       )}
