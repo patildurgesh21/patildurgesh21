@@ -57,15 +57,22 @@ export default function NotificationsScreen() {
   };
 
   const requestPermission = async () => {
-    const { status } = await Notifications.requestPermissionsAsync();
-    setPermissionStatus(status);
-    setNotificationsEnabled(status === 'granted');
-    
-    if (status !== 'granted') {
-      Alert.alert(
-        'Permission Required',
-        'Please enable notifications in your device settings to receive revision reminders.'
-      );
+    try {
+      const { status } = await Notifications.requestPermissionsAsync();
+      setPermissionStatus(status);
+      setNotificationsEnabled(status === 'granted');
+      
+      if (status === 'granted') {
+        Alert.alert('Success', 'Notifications enabled successfully!');
+      } else {
+        Alert.alert(
+          'Permission Denied',
+          'Please enable notifications in your device settings.'
+        );
+      }
+    } catch (error) {
+      console.error('Error requesting permissions:', error);
+      Alert.alert('Error', 'Failed to request notification permissions');
     }
   };
 
