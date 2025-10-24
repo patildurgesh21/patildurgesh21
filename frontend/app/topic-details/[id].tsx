@@ -209,6 +209,26 @@ export default function TopicDetailsScreen() {
               <Text style={styles.notesText}>{topic.notes}</Text>
             </View>
           )}
+
+          {topic.attachments && topic.attachments.length > 0 && (
+            <View style={styles.attachmentsSection}>
+              <Text style={styles.attachmentsLabel}>Attachments ({topic.attachments.length})</Text>
+              <View style={styles.attachmentsGrid}>
+                {topic.attachments.map((file: any, index: number) => (
+                  <TouchableOpacity key={index} style={styles.attachmentCard}>
+                    <Ionicons
+                      name={file.type === 'image' ? 'image' : 'document-text'}
+                      size={32}
+                      color="#2E8BC0"
+                    />
+                    <Text style={styles.attachmentFileName} numberOfLines={2}>
+                      {file.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          )}
         </View>
 
         <TouchableOpacity style={styles.reviseButton} onPress={() => setReviseModalVisible(true)}>
