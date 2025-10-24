@@ -82,6 +82,7 @@ class TopicResponse(BaseModel):
     level: int
     subjectName: Optional[str] = None
     attachments: Optional[List[dict]] = []
+    revisionPattern: Optional[List[int]] = [1, 3, 7, 15, 30, 60]
 
 class DashboardStats(BaseModel):
     totalSubjects: int
