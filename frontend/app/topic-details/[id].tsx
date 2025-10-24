@@ -211,6 +211,22 @@ export default function TopicDetailsScreen() {
             </View>
           )}
 
+          {topic.revisionPattern && topic.revisionPattern.length > 0 && (
+            <View style={styles.revisionPatternSection}>
+              <Text style={styles.revisionPatternLabel}>Revision Schedule</Text>
+              <View style={styles.intervalBadges}>
+                {topic.revisionPattern.map((days: number, index: number) => (
+                  <View key={index} style={styles.intervalBadge}>
+                    <Text style={styles.intervalBadgeText}>{days}d</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={styles.revisionPatternDescription}>
+                {topic.revisionPattern.join(' → ')} days
+              </Text>
+            </View>
+          )}
+
           {topic.attachments && topic.attachments.length > 0 && (
             <View style={styles.attachmentsSection}>
               <Text style={styles.attachmentsLabel}>Attachments ({topic.attachments.length})</Text>
