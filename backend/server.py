@@ -100,6 +100,10 @@ def calculate_revision_dates(studied_date: datetime, confidence: int):
 
 def calculate_memory_retention(studied_date: datetime, confidence: int):
     """Calculate memory retention score using exponential decay"""
+    # Remove timezone info for calculation
+    if studied_date.tzinfo:
+        studied_date = studied_date.replace(tzinfo=None)
+    
     days_since_study = (datetime.utcnow() - studied_date).days
     
     # Decay rate based on confidence (higher confidence = slower decay)
