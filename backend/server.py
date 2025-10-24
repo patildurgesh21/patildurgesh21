@@ -93,15 +93,25 @@ class DashboardStats(BaseModel):
 
 # ==================== UTILITY FUNCTIONS ====================
 
-def calculate_revision_dates(studied_date: datetime, confidence: int):
+async def get_user_intervals(user_id: str):
+    """Get user's custom intervals or return default SM-2 intervals"""
+    user = await db.users.find_one({"_id": ObjectId(user_id)})
+    
+    if user and user.get("useCustomIntervals") and user.get("customIntervals"):
+        return user.get("customIntervals")
+    
+    # Default SM-2 intervals
+    return [1, 3, 7, 15, 30, 60]
+
+def calculate_revision_dates(studied_date: datetime, confidence: int, intervals: List[int] = None):
     """
     Calculate next revision date based on SM-2 inspired spaced repetition
-    Intervals: 1, 3, 7, 15, 30, 60 days (scientifically proven)
+    Intervals: 1, 3, 7, 15, 30, 60 days (scientifically proven) or custom user intervals
     Adjusted by confidence level (easiness factor simulation)
     """
-    # SM-2 inspired base intervals (in days)
-    # These are scientifically proven optimal intervals for memory retention
-    base_intervals = [1, 3, 7, 15, 30, 60]
+    # Use provided intervals or default SM-2 intervals
+    if intervals is None:
+        intervals = [1, 3, 7, 15, 30, 60]
     
     # Confidence level acts as easiness factor
     # Higher confidence = can wait longer before next review
@@ -111,7 +121,7 @@ def calculate_revision_dates(studied_date: datetime, confidence: int):
     
     # For first revision, use adjusted base interval (day 1)
     # This ensures even low confidence items get reviewed soon
-    first_interval = max(1, int(base_intervals[0] * easiness_factor))
+    first_interval = max(1, int(intervals[0] * easiness_factor))
     next_revision = studied_date + timedelta(days=first_interval)
     
     return next_revision
