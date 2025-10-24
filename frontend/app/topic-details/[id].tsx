@@ -213,18 +213,6 @@ export default function TopicDetailsScreen() {
             </View>
           )}
 
-          {/* Debug: Show revision pattern status */}
-          <View style={styles.debugSection}>
-            <Text style={styles.debugText}>
-              Debug: Has revisionPattern: {topic.revisionPattern ? 'YES' : 'NO'}
-            </Text>
-            {topic.revisionPattern && (
-              <Text style={styles.debugText}>
-                Pattern: {JSON.stringify(topic.revisionPattern)}
-              </Text>
-            )}
-          </View>
-
           {topic.revisionPattern && topic.revisionPattern.length > 0 && (
             <View style={styles.revisionPatternSection}>
               <Text style={styles.revisionPatternLabel}>📅 Revision Schedule</Text>
