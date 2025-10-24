@@ -229,8 +229,9 @@ export default function NotificationsScreen() {
       <View style={styles.infoCard}>
         <Ionicons name="information-circle" size={24} color="#2E8BC0" />
         <Text style={styles.infoText}>
-          Enable notifications to receive timely reminders for your revision schedule based on the
-          Ebbinghaus forgetting curve.
+          Enable notifications to receive reminders based on the Ebbinghaus Forgetting Curve 
+          (R = e^(-t/S)) and SM-2 spaced repetition intervals (1→3→7→15→30→60 days). Review at 
+          the optimal moment before forgetting occurs.
         </Text>
       </View>
     </ScrollView>
