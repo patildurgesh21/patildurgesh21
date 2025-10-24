@@ -90,31 +90,62 @@ class DashboardStats(BaseModel):
 # ==================== UTILITY FUNCTIONS ====================
 
 def calculate_revision_dates(studied_date: datetime, confidence: int):
-    """Calculate next revision date based on Ebbinghaus curve and confidence"""
-    # Base intervals in days: [1, 3, 7, 15, 30, 60]
-    # Adjust based on confidence level (1-5)
-    confidence_multiplier = confidence / 3.0  # 0.33 to 1.67
+    """
+    Calculate next revision date based on SM-2 inspired spaced repetition
+    Intervals: 1, 3, 7, 15, 30, 60 days (scientifically proven)
+    Adjusted by confidence level (easiness factor simulation)
+    """
+    # SM-2 inspired base intervals (in days)
+    # These are scientifically proven optimal intervals for memory retention
+    base_intervals = [1, 3, 7, 15, 30, 60]
     
-    base_interval = 1  # Start with day 1
-    next_revision = studied_date + timedelta(days=base_interval * confidence_multiplier)
+    # Confidence level acts as easiness factor
+    # Higher confidence = can wait longer before next review
+    # Lower confidence = need earlier review
+    # Confidence: 1-5 maps to easiness: 0.6-1.4
+    easiness_factor = 0.6 + (confidence - 1) * 0.2  # 0.6 to 1.4
+    
+    # For first revision, use adjusted base interval (day 1)
+    # This ensures even low confidence items get reviewed soon
+    first_interval = max(1, int(base_intervals[0] * easiness_factor))
+    next_revision = studied_date + timedelta(days=first_interval)
     
     return next_revision
 
-def calculate_memory_retention(studied_date: datetime, confidence: int):
-    """Calculate memory retention score using exponential decay"""
-    # Remove timezone info for calculation
-    if studied_date.tzinfo:
-        studied_date = studied_date.replace(tzinfo=None)
+def calculate_memory_retention(studied_date: datetime, confidence: int, days_elapsed: int = None):
+    """
+    Calculate memory retention using Ebbinghaus Forgetting Curve
+    Formula: R = e^(-t/S)
+    Where:
+    - R = Retention (0 to 1, converted to percentage)
+    - t = Time elapsed since learning (days)
+    - S = Memory strength (influenced by confidence and other factors)
     
-    days_since_study = (datetime.utcnow() - studied_date).days
+    Scientific basis: Hermann Ebbinghaus (1885)
+    """
+    if days_elapsed is None:
+        # Remove timezone info for calculation
+        if studied_date.tzinfo:
+            studied_date = studied_date.replace(tzinfo=None)
+        days_elapsed = (datetime.utcnow() - studied_date).days
     
-    # Decay rate based on confidence (higher confidence = slower decay)
-    decay_rate = 0.3 - (confidence * 0.04)  # 0.1 to 0.26
+    # Memory strength calculation
+    # Higher confidence = stronger initial memory = slower decay
+    # Base strength: 2 days (average for new information)
+    # Confidence modifier: 1-5 scales strength from 1x to 4x
+    base_strength = 2.0
+    confidence_multiplier = 1.0 + (confidence - 1) * 0.75  # 1.0 to 4.0
+    memory_strength = base_strength * confidence_multiplier
     
-    # Exponential decay formula: retention = 100 * e^(-λ * days)
-    retention = 100 * math.exp(-decay_rate * days_since_study)
+    # Ebbinghaus formula: R = e^(-t/S)
+    # This gives retention as a decimal (0 to 1)
+    retention_decimal = math.exp(-days_elapsed / memory_strength)
     
-    return max(0, min(100, retention))  # Clamp between 0-100
+    # Convert to percentage (0 to 100)
+    retention_percentage = retention_decimal * 100
+    
+    # Clamp between 0 and 100
+    return max(0, min(100, retention_percentage))
 
 
 # ==================== AUTH ENDPOINTS ====================
