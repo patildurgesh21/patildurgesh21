@@ -1,15 +1,19 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+from bson import ObjectId
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field
-from typing import List
-import uuid
-from datetime import datetime
-
+from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional
+from datetime import datetime, timedelta
+import math
+from auth import (
+    get_password_hash, verify_password, create_access_token, 
+    get_current_user, ACCESS_TOKEN_EXPIRE_MINUTES
+)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -26,31 +30,363 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+# ==================== MODELS ====================
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class UserRegister(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+    user: dict
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+class SubjectCreate(BaseModel):
+    name: str
+
+class SubjectResponse(BaseModel):
+    id: str
+    name: str
+    createdAt: str
+    topicCount: int = 0
+
+class TopicCreate(BaseModel):
+    subjectId: str
+    name: str
+    studiedDate: str
+    confidenceLevel: int  # 1-5
+    notes: Optional[str] = ""
+    parentTopicId: Optional[str] = None
+    level: int = 0  # 0=topic, 1=subtopic, 2=sub-subtopic
+
+class TopicResponse(BaseModel):
+    id: str
+    subjectId: str
+    name: str
+    studiedDate: str
+    confidenceLevel: int
+    notes: str
+    nextRevisionDate: str
+    memoryRetentionScore: float
+    parentTopicId: Optional[str] = None
+    level: int
+    subjectName: Optional[str] = None
+
+class DashboardStats(BaseModel):
+    totalSubjects: int
+    totalTopics: int
+    pendingRevisionsToday: int
+    averageRetention: float
+    recentTopics: List[TopicResponse]
+
+
+# ==================== UTILITY FUNCTIONS ====================
+
+def calculate_revision_dates(studied_date: datetime, confidence: int):
+    """Calculate next revision date based on Ebbinghaus curve and confidence"""
+    # Base intervals in days: [1, 3, 7, 15, 30, 60]
+    # Adjust based on confidence level (1-5)
+    confidence_multiplier = confidence / 3.0  # 0.33 to 1.67
+    
+    base_interval = 1  # Start with day 1
+    next_revision = studied_date + timedelta(days=base_interval * confidence_multiplier)
+    
+    return next_revision
+
+def calculate_memory_retention(studied_date: datetime, confidence: int):
+    """Calculate memory retention score using exponential decay"""
+    days_since_study = (datetime.utcnow() - studied_date).days
+    
+    # Decay rate based on confidence (higher confidence = slower decay)
+    decay_rate = 0.3 - (confidence * 0.04)  # 0.1 to 0.26
+    
+    # Exponential decay formula: retention = 100 * e^(-λ * days)
+    retention = 100 * math.exp(-decay_rate * days_since_study)
+    
+    return max(0, min(100, retention))  # Clamp between 0-100
+
+
+# ==================== AUTH ENDPOINTS ====================
+
+@api_router.post("/auth/register", response_model=Token)
+async def register(user: UserRegister):
+    # Check if user exists
+    existing_user = await db.users.find_one({"email": user.email})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Create user
+    user_dict = {
+        "name": user.name,
+        "email": user.email,
+        "password": get_password_hash(user.password),
+        "createdAt": datetime.utcnow().isoformat()
+    }
+    
+    result = await db.users.insert_one(user_dict)
+    user_id = str(result.inserted_id)
+    
+    # Create token
+    access_token = create_access_token(
+        data={"sub": user_id},
+        expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
+    
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "id": user_id,
+            "name": user.name,
+            "email": user.email
+        }
+    }
+
+@api_router.post("/auth/login", response_model=Token)
+async def login(user: UserLogin):
+    # Find user
+    db_user = await db.users.find_one({"email": user.email})
+    if not db_user or not verify_password(user.password, db_user["password"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    user_id = str(db_user["_id"])
+    
+    # Create token
+    access_token = create_access_token(
+        data={"sub": user_id},
+        expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
+    
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "id": user_id,
+            "name": db_user["name"],
+            "email": db_user["email"]
+        }
+    }
+
+@api_router.get("/auth/me")
+async def get_me(user_id: str = Depends(get_current_user)):
+    user = await db.users.find_one({"_id": ObjectId(user_id)})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {
+        "id": str(user["_id"]),
+        "name": user["name"],
+        "email": user["email"]
+    }
+
+
+# ==================== SUBJECT ENDPOINTS ====================
+
+@api_router.post("/subjects", response_model=SubjectResponse)
+async def create_subject(subject: SubjectCreate, user_id: str = Depends(get_current_user)):
+    subject_dict = {
+        "userId": user_id,
+        "name": subject.name,
+        "createdAt": datetime.utcnow().isoformat()
+    }
+    
+    result = await db.subjects.insert_one(subject_dict)
+    
+    return {
+        "id": str(result.inserted_id),
+        "name": subject.name,
+        "createdAt": subject_dict["createdAt"],
+        "topicCount": 0
+    }
+
+@api_router.get("/subjects", response_model=List[SubjectResponse])
+async def get_subjects(user_id: str = Depends(get_current_user)):
+    subjects = await db.subjects.find({"userId": user_id}).to_list(1000)
+    
+    result = []
+    for subject in subjects:
+        topic_count = await db.topics.count_documents({"subjectId": str(subject["_id"])})
+        result.append({
+            "id": str(subject["_id"]),
+            "name": subject["name"],
+            "createdAt": subject["createdAt"],
+            "topicCount": topic_count
+        })
+    
+    return result
+
+@api_router.delete("/subjects/{subject_id}")
+async def delete_subject(subject_id: str, user_id: str = Depends(get_current_user)):
+    # Delete subject
+    result = await db.subjects.delete_one({"_id": ObjectId(subject_id), "userId": user_id})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Subject not found")
+    
+    # Delete associated topics
+    await db.topics.delete_many({"subjectId": subject_id})
+    
+    return {"message": "Subject deleted successfully"}
+
+
+# ==================== TOPIC ENDPOINTS ====================
+
+@api_router.post("/topics", response_model=TopicResponse)
+async def create_topic(topic: TopicCreate, user_id: str = Depends(get_current_user)):
+    # Verify subject belongs to user
+    subject = await db.subjects.find_one({"_id": ObjectId(topic.subjectId), "userId": user_id})
+    if not subject:
+        raise HTTPException(status_code=404, detail="Subject not found")
+    
+    studied_date = datetime.fromisoformat(topic.studiedDate.replace('Z', '+00:00'))
+    next_revision = calculate_revision_dates(studied_date, topic.confidenceLevel)
+    retention = calculate_memory_retention(studied_date, topic.confidenceLevel)
+    
+    topic_dict = {
+        "userId": user_id,
+        "subjectId": topic.subjectId,
+        "name": topic.name,
+        "studiedDate": topic.studiedDate,
+        "confidenceLevel": topic.confidenceLevel,
+        "notes": topic.notes or "",
+        "nextRevisionDate": next_revision.isoformat(),
+        "memoryRetentionScore": retention,
+        "parentTopicId": topic.parentTopicId,
+        "level": topic.level,
+        "createdAt": datetime.utcnow().isoformat()
+    }
+    
+    result = await db.topics.insert_one(topic_dict)
+    
+    return {
+        "id": str(result.inserted_id),
+        "subjectId": topic.subjectId,
+        "name": topic.name,
+        "studiedDate": topic.studiedDate,
+        "confidenceLevel": topic.confidenceLevel,
+        "notes": topic.notes or "",
+        "nextRevisionDate": next_revision.isoformat(),
+        "memoryRetentionScore": retention,
+        "parentTopicId": topic.parentTopicId,
+        "level": topic.level,
+        "subjectName": subject["name"]
+    }
+
+@api_router.get("/topics", response_model=List[TopicResponse])
+async def get_topics(subject_id: Optional[str] = None, user_id: str = Depends(get_current_user)):
+    query = {"userId": user_id}
+    if subject_id:
+        query["subjectId"] = subject_id
+    
+    topics = await db.topics.find(query).to_list(1000)
+    
+    result = []
+    for topic in topics:
+        subject = await db.subjects.find_one({"_id": ObjectId(topic["subjectId"])})
+        result.append({
+            "id": str(topic["_id"]),
+            "subjectId": topic["subjectId"],
+            "name": topic["name"],
+            "studiedDate": topic["studiedDate"],
+            "confidenceLevel": topic["confidenceLevel"],
+            "notes": topic.get("notes", ""),
+            "nextRevisionDate": topic["nextRevisionDate"],
+            "memoryRetentionScore": topic["memoryRetentionScore"],
+            "parentTopicId": topic.get("parentTopicId"),
+            "level": topic.get("level", 0),
+            "subjectName": subject["name"] if subject else "Unknown"
+        })
+    
+    return result
+
+@api_router.put("/topics/{topic_id}/revise")
+async def revise_topic(topic_id: str, confidence: int, user_id: str = Depends(get_current_user)):
+    topic = await db.topics.find_one({"_id": ObjectId(topic_id), "userId": user_id})
+    if not topic:
+        raise HTTPException(status_code=404, detail="Topic not found")
+    
+    now = datetime.utcnow()
+    next_revision = calculate_revision_dates(now, confidence)
+    retention = calculate_memory_retention(now, confidence)
+    
+    await db.topics.update_one(
+        {"_id": ObjectId(topic_id)},
+        {"$set": {
+            "studiedDate": now.isoformat(),
+            "confidenceLevel": confidence,
+            "nextRevisionDate": next_revision.isoformat(),
+            "memoryRetentionScore": retention
+        }}
+    )
+    
+    return {"message": "Topic revised successfully"}
+
+@api_router.delete("/topics/{topic_id}")
+async def delete_topic(topic_id: str, user_id: str = Depends(get_current_user)):
+    result = await db.topics.delete_one({"_id": ObjectId(topic_id), "userId": user_id})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Topic not found")
+    
+    return {"message": "Topic deleted successfully"}
+
+
+# ==================== DASHBOARD ENDPOINT ====================
+
+@api_router.get("/dashboard", response_model=DashboardStats)
+async def get_dashboard(user_id: str = Depends(get_current_user)):
+    # Get counts
+    total_subjects = await db.subjects.count_documents({"userId": user_id})
+    total_topics = await db.topics.count_documents({"userId": user_id})
+    
+    # Get pending revisions today
+    today = datetime.utcnow().date()
+    topics = await db.topics.find({"userId": user_id}).to_list(1000)
+    
+    pending_today = 0
+    total_retention = 0
+    
+    for topic in topics:
+        revision_date = datetime.fromisoformat(topic["nextRevisionDate"]).date()
+        if revision_date <= today:
+            pending_today += 1
+        total_retention += topic.get("memoryRetentionScore", 0)
+    
+    avg_retention = total_retention / len(topics) if topics else 0
+    
+    # Get recent topics
+    recent_topics = await db.topics.find({"userId": user_id}).sort("createdAt", -1).limit(5).to_list(5)
+    
+    recent_list = []
+    for topic in recent_topics:
+        subject = await db.subjects.find_one({"_id": ObjectId(topic["subjectId"])})
+        recent_list.append({
+            "id": str(topic["_id"]),
+            "subjectId": topic["subjectId"],
+            "name": topic["name"],
+            "studiedDate": topic["studiedDate"],
+            "confidenceLevel": topic["confidenceLevel"],
+            "notes": topic.get("notes", ""),
+            "nextRevisionDate": topic["nextRevisionDate"],
+            "memoryRetentionScore": topic["memoryRetentionScore"],
+            "parentTopicId": topic.get("parentTopicId"),
+            "level": topic.get("level", 0),
+            "subjectName": subject["name"] if subject else "Unknown"
+        })
+    
+    return {
+        "totalSubjects": total_subjects,
+        "totalTopics": total_topics,
+        "pendingRevisionsToday": pending_today,
+        "averageRetention": round(avg_retention, 2),
+        "recentTopics": recent_list
+    }
+
 
 # Include the router in the main app
 app.include_router(api_router)
