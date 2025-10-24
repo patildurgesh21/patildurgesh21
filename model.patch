@@ -1,109 +1,299 @@
-diff --git a/test_result.md b/test_result.md
-index 187cba4..e553b86 100644
---- a/test_result.md
-+++ b/test_result.md
-@@ -100,4 +100,101 @@
+diff --git a/frontend/app/notifications/index.tsx b/frontend/app/notifications/index.tsx
+index 5210e25..cd49939 100644
+--- a/frontend/app/notifications/index.tsx
++++ b/frontend/app/notifications/index.tsx
+@@ -35,9 +35,13 @@ export default function NotificationsScreen() {
+   }, []);
  
- #====================================================================================================
- # Testing Data - Main Agent and testing sub agent both should log testing data below this section
--#====================================================================================================
-\ No newline at end of file
-+#====================================================================================================
-+
-+user_problem_statement: "Test the DayByDay revision tracker backend API with comprehensive endpoint testing including authentication, CRUD operations, memory retention calculations, and dashboard statistics."
-+
-+backend:
-+  - task: "User Authentication System"
-+    implemented: true
-+    working: true
-+    file: "backend/server.py"
-+    stuck_count: 0
-+    priority: "high"
-+    needs_retesting: false
-+    status_history:
-+      - working: true
-+        agent: "testing"
-+        comment: "All authentication endpoints working correctly. Registration, login, and token validation all pass. JWT token generation and validation working properly."
-+
-+  - task: "Subject Management CRUD"
-+    implemented: true
-+    working: true
-+    file: "backend/server.py"
-+    stuck_count: 0
-+    priority: "high"
-+    needs_retesting: false
-+    status_history:
-+      - working: true
-+        agent: "testing"
-+        comment: "Subject creation, retrieval, and deletion all working correctly. Topic count aggregation in subject response working properly."
-+
-+  - task: "Topic Management with Memory Retention"
-+    implemented: true
-+    working: true
-+    file: "backend/server.py"
-+    stuck_count: 0
-+    priority: "high"
-+    needs_retesting: false
-+    status_history:
-+      - working: true
-+        agent: "testing"
-+        comment: "Topic CRUD operations working correctly. Memory retention calculation using Ebbinghaus curve implemented and functioning. Next revision date calculation working. Confidence level adjustments properly affecting retention scores."
-+
-+  - task: "Topic Revision System"
-+    implemented: true
-+    working: true
-+    file: "backend/server.py"
-+    stuck_count: 0
-+    priority: "high"
-+    needs_retesting: false
-+    status_history:
-+      - working: true
-+        agent: "testing"
-+        comment: "Topic revision endpoint working correctly. Updates studied date, confidence level, and recalculates retention scores and next revision dates properly."
-+
-+  - task: "Dashboard Statistics"
-+    implemented: true
-+    working: true
-+    file: "backend/server.py"
-+    stuck_count: 0
-+    priority: "high"
-+    needs_retesting: false
-+    status_history:
-+      - working: true
-+        agent: "testing"
-+        comment: "Dashboard endpoint working correctly. Provides accurate counts for subjects and topics, calculates pending revisions for today, computes average retention scores, and returns recent topics list."
-+
-+frontend:
-+  - task: "Frontend Integration"
-+    implemented: false
-+    working: "NA"
-+    file: "frontend/app/"
-+    stuck_count: 0
-+    priority: "medium"
-+    needs_retesting: false
-+    status_history:
-+      - working: "NA"
-+        agent: "testing"
-+        comment: "Frontend testing not performed as per testing agent limitations. Backend APIs are ready for frontend integration."
-+
-+metadata:
-+  created_by: "testing_agent"
-+  version: "1.0"
-+  test_sequence: 1
-+  run_ui: false
-+
-+test_plan:
-+  current_focus:
-+    - "User Authentication System"
-+    - "Subject Management CRUD"
-+    - "Topic Management with Memory Retention"
-+    - "Topic Revision System"
-+    - "Dashboard Statistics"
-+  stuck_tasks: []
-+  test_all: true
-+  test_priority: "high_first"
-+
-+agent_communication:
-+  - agent: "testing"
-+    message: "Comprehensive backend API testing completed successfully. All 29 test cases passed with 100% success rate. Authentication system working correctly with JWT tokens. CRUD operations for subjects and topics functioning properly. Memory retention calculations using Ebbinghaus curve implemented correctly. Dashboard statistics providing accurate aggregations. Backend is ready for production use."
-\ No newline at end of file
+   const checkNotificationPermission = async () => {
+-    const { status } = await Notifications.getPermissionsAsync();
+-    setPermissionStatus(status);
+-    setNotificationsEnabled(status === 'granted');
++    try {
++      const { status } = await Notifications.getPermissionsAsync();
++      setPermissionStatus(status);
++      setNotificationsEnabled(status === 'granted');
++    } catch (error) {
++      console.error('Error checking permissions:', error);
++    }
+   };
+ 
+   const loadSettings = async () => {
+@@ -53,15 +57,22 @@ export default function NotificationsScreen() {
+   };
+ 
+   const requestPermission = async () => {
+-    const { status } = await Notifications.requestPermissionsAsync();
+-    setPermissionStatus(status);
+-    setNotificationsEnabled(status === 'granted');
+-    
+-    if (status !== 'granted') {
+-      Alert.alert(
+-        'Permission Required',
+-        'Please enable notifications in your device settings to receive revision reminders.'
+-      );
++    try {
++      const { status } = await Notifications.requestPermissionsAsync();
++      setPermissionStatus(status);
++      setNotificationsEnabled(status === 'granted');
++      
++      if (status === 'granted') {
++        Alert.alert('Success', 'Notifications enabled successfully!');
++      } else {
++        Alert.alert(
++          'Permission Denied',
++          'Please enable notifications in your device settings.'
++        );
++      }
++    } catch (error) {
++      console.error('Error requesting permissions:', error);
++      Alert.alert('Error', 'Failed to request notification permissions');
+     }
+   };
+ 
+@@ -71,37 +82,54 @@ export default function NotificationsScreen() {
+     } else {
+       setNotificationsEnabled(value);
+       if (!value) {
+-        // Cancel all scheduled notifications
+         await Notifications.cancelAllScheduledNotificationsAsync();
++        Alert.alert('Notifications Disabled', 'All scheduled notifications have been cancelled');
+       }
+     }
+   };
+ 
+   const toggleDailyReminder = async (value: boolean) => {
+-    setDailyReminder(value);
+-    await AsyncStorage.setItem('dailyReminder', value.toString());
+-    
+-    if (value && notificationsEnabled) {
+-      // Schedule daily reminder at 9 AM
+-      await Notifications.scheduleNotificationAsync({
+-        content: {
+-          title: '📚 Daily Study Reminder',
+-          body: 'Check your revision schedule for today!',
+-          sound: true,
+-        },
+-        trigger: {
+-          hour: 9,
+-          minute: 0,
+-          repeats: true,
+-        },
+-      });
+-      Alert.alert('Success', 'Daily reminder set for 9:00 AM');
++    try {
++      setDailyReminder(value);
++      await AsyncStorage.setItem('dailyReminder', value.toString());
++      
++      if (value && notificationsEnabled) {
++        await Notifications.scheduleNotificationAsync({
++          content: {
++            title: '📚 Daily Study Reminder',
++            body: 'Check your revision schedule for today!',
++            sound: true,
++          },
++          trigger: {
++            hour: 9,
++            minute: 0,
++            repeats: true,
++          },
++        });
++        Alert.alert('Success', 'Daily reminder set for 9:00 AM every day');
++      } else if (!value) {
++        await Notifications.cancelAllScheduledNotificationsAsync();
++        Alert.alert('Disabled', 'Daily reminder has been turned off');
++      }
++    } catch (error) {
++      console.error('Error toggling daily reminder:', error);
++      Alert.alert('Error', 'Failed to set daily reminder');
+     }
+   };
+ 
+   const toggleRevisionAlerts = async (value: boolean) => {
+-    setRevisionAlerts(value);
+-    await AsyncStorage.setItem('revisionAlerts', value.toString());
++    try {
++      setRevisionAlerts(value);
++      await AsyncStorage.setItem('revisionAlerts', value.toString());
++      Alert.alert(
++        value ? 'Enabled' : 'Disabled',
++        value
++          ? 'You will receive alerts when topics are due for revision'
++          : 'Revision alerts have been turned off'
++      );
++    } catch (error) {
++      console.error('Error toggling revision alerts:', error);
++    }
+   };
+ 
+   const testNotification = async () => {
+@@ -110,18 +138,23 @@ export default function NotificationsScreen() {
+       return;
+     }
+ 
+-    await Notifications.scheduleNotificationAsync({
+-      content: {
+-        title: '🎯 Test Notification',
+-        body: 'Notifications are working! You\'ll receive reminders for due revisions.',
+-        sound: true,
+-      },
+-      trigger: {
+-        seconds: 2,
+-      },
+-    });
+-    
+-    Alert.alert('Test Scheduled', 'You\'ll receive a test notification in 2 seconds');
++    try {
++      await Notifications.scheduleNotificationAsync({
++        content: {
++          title: '🎯 Test Notification',
++          body: 'Notifications are working! You will receive reminders for due revisions.',
++          sound: true,
++        },
++        trigger: {
++          seconds: 2,
++        },
++      });
++      
++      Alert.alert('Test Scheduled', 'You will receive a test notification in 2 seconds');
++    } catch (error) {
++      console.error('Error sending test notification:', error);
++      Alert.alert('Error', 'Failed to send test notification');
++    }
+   };
+ 
+   return (
+@@ -190,7 +223,7 @@ export default function NotificationsScreen() {
+       </View>
+ 
+       <TouchableOpacity
+-        style={styles.testButton}
++        style={[styles.testButton, !notificationsEnabled && styles.testButtonDisabled]}
+         onPress={testNotification}
+         disabled={!notificationsEnabled}
+       >
+@@ -282,6 +315,10 @@ const styles = StyleSheet.create({
+     padding: 16,
+     borderRadius: 12,
+   },
++  testButtonDisabled: {
++    backgroundColor: '#ccc',
++    opacity: 0.5,
++  },
+   testButtonText: {
+     color: '#fff',
+     fontSize: 16,
+diff --git a/model.patch b/model.patch
+index 7298bde..e404e3c 100644
+--- a/model.patch
++++ b/model.patch
+@@ -1,109 +0,0 @@
+-diff --git a/test_result.md b/test_result.md
+-index 187cba4..e553b86 100644
+---- a/test_result.md
+-+++ b/test_result.md
+-@@ -100,4 +100,101 @@
+- 
+- #====================================================================================================
+- # Testing Data - Main Agent and testing sub agent both should log testing data below this section
+--#====================================================================================================
+-\ No newline at end of file
+-+#====================================================================================================
+-+
+-+user_problem_statement: "Test the DayByDay revision tracker backend API with comprehensive endpoint testing including authentication, CRUD operations, memory retention calculations, and dashboard statistics."
+-+
+-+backend:
+-+  - task: "User Authentication System"
+-+    implemented: true
+-+    working: true
+-+    file: "backend/server.py"
+-+    stuck_count: 0
+-+    priority: "high"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "All authentication endpoints working correctly. Registration, login, and token validation all pass. JWT token generation and validation working properly."
+-+
+-+  - task: "Subject Management CRUD"
+-+    implemented: true
+-+    working: true
+-+    file: "backend/server.py"
+-+    stuck_count: 0
+-+    priority: "high"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "Subject creation, retrieval, and deletion all working correctly. Topic count aggregation in subject response working properly."
+-+
+-+  - task: "Topic Management with Memory Retention"
+-+    implemented: true
+-+    working: true
+-+    file: "backend/server.py"
+-+    stuck_count: 0
+-+    priority: "high"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "Topic CRUD operations working correctly. Memory retention calculation using Ebbinghaus curve implemented and functioning. Next revision date calculation working. Confidence level adjustments properly affecting retention scores."
+-+
+-+  - task: "Topic Revision System"
+-+    implemented: true
+-+    working: true
+-+    file: "backend/server.py"
+-+    stuck_count: 0
+-+    priority: "high"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "Topic revision endpoint working correctly. Updates studied date, confidence level, and recalculates retention scores and next revision dates properly."
+-+
+-+  - task: "Dashboard Statistics"
+-+    implemented: true
+-+    working: true
+-+    file: "backend/server.py"
+-+    stuck_count: 0
+-+    priority: "high"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "Dashboard endpoint working correctly. Provides accurate counts for subjects and topics, calculates pending revisions for today, computes average retention scores, and returns recent topics list."
+-+
+-+frontend:
+-+  - task: "Frontend Integration"
+-+    implemented: false
+-+    working: "NA"
+-+    file: "frontend/app/"
+-+    stuck_count: 0
+-+    priority: "medium"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: "NA"
+-+        agent: "testing"
+-+        comment: "Frontend testing not performed as per testing agent limitations. Backend APIs are ready for frontend integration."
+-+
+-+metadata:
+-+  created_by: "testing_agent"
+-+  version: "1.0"
+-+  test_sequence: 1
+-+  run_ui: false
+-+
+-+test_plan:
+-+  current_focus:
+-+    - "User Authentication System"
+-+    - "Subject Management CRUD"
+-+    - "Topic Management with Memory Retention"
+-+    - "Topic Revision System"
+-+    - "Dashboard Statistics"
+-+  stuck_tasks: []
+-+  test_all: true
+-+  test_priority: "high_first"
+-+
+-+agent_communication:
+-+  - agent: "testing"
+-+    message: "Comprehensive backend API testing completed successfully. All 29 test cases passed with 100% success rate. Authentication system working correctly with JWT tokens. CRUD operations for subjects and topics functioning properly. Memory retention calculations using Ebbinghaus curve implemented correctly. Dashboard statistics providing accurate aggregations. Backend is ready for production use."
+-\ No newline at end of file
