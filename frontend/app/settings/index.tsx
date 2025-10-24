@@ -90,7 +90,7 @@ export default function SettingsScreen() {
           <Ionicons name="calendar" size={24} color="#666" />
           <View style={styles.settingInfo}>
             <Text style={styles.settingLabel}>Revision Intervals</Text>
-            <Text style={styles.settingValue}>Ebbinghaus curve (default)</Text>
+            <Text style={styles.settingValue}>SM-2: 1→3→7→15→30→60 days</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#999" />
         </TouchableOpacity>
