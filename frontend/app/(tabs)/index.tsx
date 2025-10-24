@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { format } from 'date-fns';
+import { router } from 'expo-router';
 
 interface DashboardData {
   totalSubjects: number;
