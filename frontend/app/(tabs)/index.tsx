@@ -119,6 +119,13 @@ export default function DashboardScreen() {
           "Success is the sum of small efforts repeated day in and day out."
         </Text>
       </View>
+
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => router.push('/add-topic')}
+      >
+        <Ionicons name="add" size={28} color="#fff" />
+      </TouchableOpacity>
     </ScrollView>
   );
 }
