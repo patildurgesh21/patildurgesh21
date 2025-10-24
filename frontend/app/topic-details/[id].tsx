@@ -480,6 +480,38 @@ const styles = StyleSheet.create({
     color: '#666',
     lineHeight: 22,
   },
+  attachmentsSection: {
+    marginTop: 20,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#E0E0E0',
+  },
+  attachmentsLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+  },
+  attachmentsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  attachmentCard: {
+    width: '48%',
+    backgroundColor: '#F6F9FC',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  attachmentFileName: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 8,
+    textAlign: 'center',
+  },
   reviseButton: {
     backgroundColor: '#51CF66',
     flexDirection: 'row',
