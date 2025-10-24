@@ -204,6 +204,59 @@ export default function AddTopicScreen() {
             textAlignVertical="top"
           />
 
+          <Text style={styles.label}>Attachments (Optional)</Text>
+          <View style={styles.attachmentButtons}>
+            <TouchableOpacity
+              style={styles.attachButton}
+              onPress={async () => {
+                const { pickImage } = require('./upload-functions');
+                const image = await pickImage();
+                if (image) {
+                  setAttachments([...attachments, image]);
+                  Alert.alert('Success', 'Image added');
+                }
+              }}
+            >
+              <Ionicons name="image" size={20} color="#2E8BC0" />
+              <Text style={styles.attachButtonText}>Photo</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.attachButton}
+              onPress={async () => {
+                const { pickDocument } = require('./upload-functions');
+                const doc = await pickDocument();
+                if (doc) {
+                  setAttachments([...attachments, doc]);
+                  Alert.alert('Success', 'Document added');
+                }
+              }}
+            >
+              <Ionicons name="document" size={20} color="#2E8BC0" />
+              <Text style={styles.attachButtonText}>Document</Text>
+            </TouchableOpacity>
+          </View>
+
+          {attachments.length > 0 && (
+            <View style={styles.attachmentsList}>
+              {attachments.map((file, index) => (
+                <View key={index} style={styles.attachmentItem}>
+                  <Ionicons
+                    name={file.type === 'image' ? 'image' : 'document'}
+                    size={16}
+                    color="#2E8BC0"
+                  />
+                  <Text style={styles.attachmentName} numberOfLines={1}>
+                    {file.name}
+                  </Text>
+                  <TouchableOpacity onPress={() => setAttachments(attachments.filter((_, i) => i !== index))}>
+                    <Ionicons name="close-circle" size={20} color="#FF6B6B" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          )}
+
           <TouchableOpacity
             style={[styles.submitButton, loading && styles.submitButtonDisabled]}
             onPress={handleSubmit}
@@ -336,6 +389,45 @@ const styles = StyleSheet.create({
     color: '#999',
     marginBottom: 16,
     textAlign: 'center',
+  },
+  attachmentButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 16,
+  },
+  attachButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#fff',
+    borderWidth: 2,
+    borderColor: '#2E8BC0',
+    borderRadius: 8,
+    paddingVertical: 12,
+  },
+  attachButtonText: {
+    fontSize: 14,
+    color: '#2E8BC0',
+    fontWeight: '600',
+  },
+  attachmentsList: {
+    marginBottom: 16,
+    gap: 8,
+  },
+  attachmentItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F6F9FC',
+    padding: 12,
+    borderRadius: 8,
+    gap: 8,
+  },
+  attachmentName: {
+    flex: 1,
+    fontSize: 14,
+    color: '#333',
   },
   submitButton: {
     backgroundColor: '#2E8BC0',
