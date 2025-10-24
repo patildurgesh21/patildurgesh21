@@ -76,60 +76,55 @@ export default function NotificationsScreen() {
     }
   };
 
-  const toggleNotifications = async (value: boolean) => {
+  const toggleNotifications = (value: boolean) => {
     if (value && permissionStatus !== 'granted') {
-      await requestPermission();
+      requestPermission();
     } else {
       setNotificationsEnabled(value);
       if (!value) {
-        await Notifications.cancelAllScheduledNotificationsAsync();
+        Notifications.cancelAllScheduledNotificationsAsync();
         Alert.alert('Notifications Disabled', 'All scheduled notifications have been cancelled');
       }
     }
   };
 
-  const toggleDailyReminder = async (value: boolean) => {
-    try {
-      setDailyReminder(value);
-      await AsyncStorage.setItem('dailyReminder', value.toString());
-      
-      if (value && notificationsEnabled) {
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: '📚 Daily Study Reminder',
-            body: 'Check your revision schedule for today!',
-            sound: true,
-          },
-          trigger: {
-            hour: 9,
-            minute: 0,
-            repeats: true,
-          },
-        });
+  const toggleDailyReminder = (value: boolean) => {
+    setDailyReminder(value);
+    AsyncStorage.setItem('dailyReminder', value.toString());
+    
+    if (value && notificationsEnabled) {
+      Notifications.scheduleNotificationAsync({
+        content: {
+          title: '📚 Daily Study Reminder',
+          body: 'Check your revision schedule for today!',
+          sound: true,
+        },
+        trigger: {
+          hour: 9,
+          minute: 0,
+          repeats: true,
+        },
+      }).then(() => {
         Alert.alert('Success', 'Daily reminder set for 9:00 AM every day');
-      } else if (!value) {
-        await Notifications.cancelAllScheduledNotificationsAsync();
-        Alert.alert('Disabled', 'Daily reminder has been turned off');
-      }
-    } catch (error) {
-      console.error('Error toggling daily reminder:', error);
-      Alert.alert('Error', 'Failed to set daily reminder');
+      }).catch((error) => {
+        console.error('Error setting daily reminder:', error);
+        Alert.alert('Error', 'Failed to set daily reminder');
+      });
+    } else if (!value) {
+      Notifications.cancelAllScheduledNotificationsAsync();
+      Alert.alert('Disabled', 'Daily reminder has been turned off');
     }
   };
 
-  const toggleRevisionAlerts = async (value: boolean) => {
-    try {
-      setRevisionAlerts(value);
-      await AsyncStorage.setItem('revisionAlerts', value.toString());
-      Alert.alert(
-        value ? 'Enabled' : 'Disabled',
-        value
-          ? 'You will receive alerts when topics are due for revision'
-          : 'Revision alerts have been turned off'
-      );
-    } catch (error) {
-      console.error('Error toggling revision alerts:', error);
-    }
+  const toggleRevisionAlerts = (value: boolean) => {
+    setRevisionAlerts(value);
+    AsyncStorage.setItem('revisionAlerts', value.toString());
+    Alert.alert(
+      value ? 'Enabled' : 'Disabled',
+      value
+        ? 'You will receive alerts when topics are due for revision'
+        : 'Revision alerts have been turned off'
+    );
   };
 
   const testNotification = async () => {
