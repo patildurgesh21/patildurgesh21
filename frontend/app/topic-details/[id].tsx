@@ -45,6 +45,8 @@ export default function TopicDetailsScreen() {
       const allTopics = response.data;
       const foundTopic = allTopics.find((t: Topic) => t.id === id);
       if (foundTopic) {
+        console.log('Topic loaded:', foundTopic.name);
+        console.log('Revision Pattern:', foundTopic.revisionPattern);
         setTopic(foundTopic);
         setConfidence(foundTopic.confidenceLevel);
       }
