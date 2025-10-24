@@ -315,6 +315,10 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
   },
+  testButtonDisabled: {
+    backgroundColor: '#ccc',
+    opacity: 0.5,
+  },
   testButtonText: {
     color: '#fff',
     fontSize: 16,
