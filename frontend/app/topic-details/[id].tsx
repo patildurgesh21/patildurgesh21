@@ -497,6 +497,41 @@ const styles = StyleSheet.create({
     color: '#666',
     lineHeight: 22,
   },
+  revisionPatternSection: {
+    marginTop: 20,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#E0E0E0',
+  },
+  revisionPatternLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+  },
+  intervalBadges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  intervalBadge: {
+    backgroundColor: '#E8F4F8',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#2E8BC0',
+  },
+  intervalBadgeText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2E8BC0',
+  },
+  revisionPatternDescription: {
+    fontSize: 13,
+    color: '#666',
+  },
   attachmentsSection: {
     marginTop: 20,
     paddingTop: 20,
