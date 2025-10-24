@@ -384,6 +384,14 @@ async def get_topics(subject_id: Optional[str] = None, user_id: str = Depends(ge
     result = []
     for topic in topics:
         subject = await db.subjects.find_one({"_id": ObjectId(topic["subjectId"])})
+        
+        # Add default revision pattern if not present
+        revision_pattern = topic.get("revisionPattern")
+        if not revision_pattern:
+            # Get user's intervals or default
+            user_intervals = await get_user_intervals(user_id)
+            revision_pattern = user_intervals
+        
         result.append({
             "id": str(topic["_id"]),
             "subjectId": topic["subjectId"],
@@ -397,7 +405,7 @@ async def get_topics(subject_id: Optional[str] = None, user_id: str = Depends(ge
             "level": topic.get("level", 0),
             "subjectName": subject["name"] if subject else "Unknown",
             "attachments": topic.get("attachments", []),
-            "revisionPattern": topic.get("revisionPattern", [1, 3, 7, 15, 30, 60])
+            "revisionPattern": revision_pattern
         })
     
     return result
