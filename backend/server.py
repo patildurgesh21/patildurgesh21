@@ -354,16 +354,25 @@ async def get_dashboard(user_id: str = Depends(get_current_user)):
     total_topics = await db.topics.count_documents({"userId": user_id})
     
     # Get pending revisions today
-    today = datetime.utcnow().date()
+    now = datetime.utcnow()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    today_end = now.replace(hour=23, minute=59, second=59, microsecond=999999)
+    
     topics = await db.topics.find({"userId": user_id}).to_list(1000)
     
     pending_today = 0
     total_retention = 0
     
     for topic in topics:
-        revision_date = datetime.fromisoformat(topic["nextRevisionDate"]).date()
-        if revision_date <= today:
+        # Parse revision date and compare
+        revision_datetime = datetime.fromisoformat(topic["nextRevisionDate"].replace('Z', '+00:00'))
+        if revision_datetime.tzinfo:
+            revision_datetime = revision_datetime.replace(tzinfo=None)
+        
+        # Count as due today only if the revision date is on or before today's end
+        if revision_datetime < now:
             pending_today += 1
+        
         total_retention += topic.get("memoryRetentionScore", 0)
     
     avg_retention = total_retention / len(topics) if topics else 0
