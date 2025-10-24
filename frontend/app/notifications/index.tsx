@@ -223,7 +223,7 @@ export default function NotificationsScreen() {
       </View>
 
       <TouchableOpacity
-        style={styles.testButton}
+        style={[styles.testButton, !notificationsEnabled && styles.testButtonDisabled]}
         onPress={testNotification}
         disabled={!notificationsEnabled}
       >
