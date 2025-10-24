@@ -213,17 +213,90 @@ export default function TopicDetailsScreen() {
 
           {topic.revisionPattern && topic.revisionPattern.length > 0 && (
             <View style={styles.revisionPatternSection}>
-              <Text style={styles.revisionPatternLabel}>Revision Schedule</Text>
-              <View style={styles.intervalBadges}>
-                {topic.revisionPattern.map((days: number, index: number) => (
-                  <View key={index} style={styles.intervalBadge}>
-                    <Text style={styles.intervalBadgeText}>{days}d</Text>
-                  </View>
-                ))}
-              </View>
+              <Text style={styles.revisionPatternLabel}>📅 Revision Schedule</Text>
               <Text style={styles.revisionPatternDescription}>
-                {topic.revisionPattern.join(' → ')} days
+                Following {topic.revisionPattern.join('→')} day pattern
               </Text>
+              
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.timelineContainer}>
+                <View style={styles.timeline}>
+                  {topic.revisionPattern.map((days: number, index: number) => {
+                    const studyDate = new Date(topic.studiedDate);
+                    const revisionDate = new Date(studyDate.getTime() + days * 24 * 60 * 60 * 1000);
+                    const isPast = revisionDate < new Date();
+                    const isNext = index === 0; // First revision is the next one
+                    
+                    return (
+                      <View key={index} style={styles.timelineItem}>
+                        {/* Connector Line */}
+                        {index > 0 && (
+                          <View style={[styles.connector, isPast && styles.connectorCompleted]} />
+                        )}
+                        
+                        {/* Revision Box */}
+                        <View style={[
+                          styles.revisionBox,
+                          isPast && styles.revisionBoxCompleted,
+                          isNext && !isPast && styles.revisionBoxNext
+                        ]}>
+                          <View style={styles.revisionNumber}>
+                            <Text style={[
+                              styles.revisionNumberText,
+                              isPast && styles.revisionNumberTextCompleted,
+                              isNext && !isPast && styles.revisionNumberTextNext
+                            ]}>
+                              {index + 1}
+                            </Text>
+                          </View>
+                          
+                          <Text style={[
+                            styles.revisionDays,
+                            isPast && styles.revisionDaysCompleted,
+                            isNext && !isPast && styles.revisionDaysNext
+                          ]}>
+                            Day {days}
+                          </Text>
+                          
+                          <Text style={[
+                            styles.revisionDate,
+                            isPast && styles.revisionDateCompleted,
+                            isNext && !isPast && styles.revisionDateNext
+                          ]}>
+                            {format(revisionDate, 'MMM dd')}
+                          </Text>
+                          
+                          {isPast && (
+                            <View style={styles.completedBadge}>
+                              <Ionicons name="checkmark-circle" size={16} color="#51CF66" />
+                            </View>
+                          )}
+                          
+                          {isNext && !isPast && (
+                            <View style={styles.nextBadge}>
+                              <Ionicons name="alarm" size={16} color="#FF6B6B" />
+                            </View>
+                          )}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+              
+              <View style={styles.legendContainer}>
+                <View style={styles.legendItem}>
+                  <Ionicons name="checkmark-circle" size={16} color="#51CF66" />
+                  <Text style={styles.legendText}>Completed</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <Ionicons name="alarm" size={16} color="#FF6B6B" />
+                  <Text style={styles.legendText}>Next</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <View style={styles.pendingDot} />
+                  <Text style={styles.legendText}>Upcoming</Text>
+                </View>
+              </View>
             </View>
           )}
 
