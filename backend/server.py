@@ -281,7 +281,8 @@ async def create_topic(topic: TopicCreate, user_id: str = Depends(get_current_us
         "memoryRetentionScore": retention,
         "parentTopicId": topic.parentTopicId,
         "level": topic.level,
-        "subjectName": subject["name"]
+        "subjectName": subject["name"],
+        "attachments": topic.attachments or []
     }
 
 @api_router.get("/topics", response_model=List[TopicResponse])
