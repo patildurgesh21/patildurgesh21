@@ -572,21 +572,6 @@ const styles = StyleSheet.create({
     color: '#666',
     lineHeight: 22,
   },
-  debugSection: {
-    marginTop: 20,
-    paddingTop: 20,
-    borderTopWidth: 1,
-    borderTopColor: '#E0E0E0',
-    backgroundColor: '#FFF9E6',
-    padding: 16,
-    borderRadius: 8,
-  },
-  debugText: {
-    fontSize: 14,
-    color: '#666',
-    fontFamily: 'monospace',
-    marginBottom: 4,
-  },
   revisionPatternSection: {
     marginTop: 20,
     paddingTop: 20,
