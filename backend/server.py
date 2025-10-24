@@ -294,8 +294,11 @@ async def create_topic(topic: TopicCreate, user_id: str = Depends(get_current_us
     if not subject:
         raise HTTPException(status_code=404, detail="Subject not found")
     
+    # Get user's custom intervals
+    user_intervals = await get_user_intervals(user_id)
+    
     studied_date = datetime.fromisoformat(topic.studiedDate.replace('Z', '+00:00'))
-    next_revision = calculate_revision_dates(studied_date, topic.confidenceLevel)
+    next_revision = calculate_revision_dates(studied_date, topic.confidenceLevel, user_intervals)
     retention = calculate_memory_retention(studied_date, topic.confidenceLevel)
     
     topic_dict = {
@@ -310,6 +313,7 @@ async def create_topic(topic: TopicCreate, user_id: str = Depends(get_current_us
         "parentTopicId": topic.parentTopicId,
         "level": topic.level,
         "attachments": topic.attachments or [],
+        "revisionPattern": user_intervals,  # Store which pattern was used
         "createdAt": datetime.utcnow().isoformat()
     }
     
