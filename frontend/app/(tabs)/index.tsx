@@ -92,7 +92,7 @@ export default function DashboardScreen() {
         >
           <Ionicons name="alarm" size={32} color="#fff" />
           <Text style={styles.statNumber}>{data?.pendingRevisionsToday || 0}</Text>
-          <Text style={styles.statLabel}>Due Today</Text>
+          <Text style={styles.statLabel}>Overdue</Text>
         </TouchableOpacity>
 
         <TouchableOpacity 
