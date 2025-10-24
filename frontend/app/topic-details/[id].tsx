@@ -24,6 +24,7 @@ interface Topic {
   nextRevisionDate: string;
   memoryRetentionScore: number;
   subjectName: string;
+  attachments?: any[];
 }
 
 export default function TopicDetailsScreen() {
