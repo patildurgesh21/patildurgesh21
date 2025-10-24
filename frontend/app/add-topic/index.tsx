@@ -74,6 +74,7 @@ export default function AddTopicScreen() {
         confidenceLevel: confidence,
         notes: notes,
         level: 0,
+        attachments: attachments,
       });
 
       Alert.alert('Success', 'Topic added successfully!', [
