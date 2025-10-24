@@ -13,6 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import api from '../../utils/api';
 import { format } from 'date-fns';
 import DateTimePicker from '@react-native-community/datetimepicker';
